@@ -192,6 +192,8 @@ def load(run_dir: os.PathLike | str) -> RabiesRun:
         series.fd = _read_csv(csv_path)
     for nii_path in sorted(root.rglob("*_bold_combined.nii.gz")):
         scan_id = nii_path.name[: -len("_bold_combined.nii.gz")]
+        if not scan_id.endswith("_bold"):
+            scan_id += "_bold"
         series = run.series.setdefault(scan_id, ScanSeries(scan_id=scan_id))
         series.bold_nii = nii_path
         try:
