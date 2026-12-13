@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Collar QC report: {{ name }}</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#666; --accent:#3b6ea5; --warn:#b58900; --crit:#b5533c; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color:var(--ink);
+         margin:0 auto; max-width:1080px; padding:24px; line-height:1.45; }
+  h1 { font-size:1.5rem; margin-bottom:0.1em; }
+  h2 { font-size:1.15rem; border-bottom:2px solid var(--accent); padding-bottom:4px; margin-top:2em; }
+  .meta { color:var(--muted); font-size:0.85rem; }
+  .finding { border-left:4px solid; padding:6px 12px; margin:6px 0; background:#fafafa; font-size:0.9rem; }
+  .finding.info { border-color:var(--accent); }
+  .finding.warning { border-color:var(--warn); }
+  .finding.critical { border-color:var(--crit); }
+  .finding .sev { font-weight:600; text-transform:uppercase; font-size:0.75rem; margin-right:8px; }
+  .flag { background:#fdf6e8; border-left:4px solid var(--warn); padding:6px 12px; margin:6px 0; font-size:0.9rem; }
+  table.qc-table { border-collapse:collapse; font-size:0.78rem; width:100%; }
+  table.qc-table th { background:#eef3f8; text-align:left; padding:4px 8px; position:sticky; top:0; }
+  table.qc-table td { padding:3px 8px; border-bottom:1px solid #eee; }
+  .cards { display:flex; flex-wrap:wrap; gap:16px; }
+  .card { border:1px solid #ddd; border-radius:8px; padding:10px; width:480px; }
+  .card h3 { margin:0 0 8px; font-size:0.85rem; }
+  .card img { max-width:100%; margin-bottom:6px; }
+  .panel-row { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
+  .muted { color:var(--muted); }
+  footer { margin-top:3em; color:var(--muted); font-size:0.78rem; border-top:1px solid #eee; padding-top:8px; }
+</style>
+</head>
+<body>
+<h1>Collar QC report: {{ name }}</h1>
+<p class="meta">
+  Generated {{ generated }} by collar-qc {{ version }} &middot;
+  source: <code>{{ root }}</code> &middot;
+  {{ n_scans }} scans &middot;
+  {% if strategies %}{{ strategies|length }} confound strateg{{ "ies" if strategies|length != 1 else "y" }}:
+  {{ strategies|join(", ") }}{% endif %}
+</p>
+
+<h2>Data-quality findings</h2>
+{% if findings %}
+  {% for f in findings %}
+  <div class="finding {{ f.severity }}"><span class="sev">{{ f.severity }}</span>{{ f.message }}</div>
+  {% endfor %}
+{% else %}
+  <p class="muted">No findings: the output tree is structurally complete and within expected QC ranges.</p>
+{% endif %}
+
+{% if motion_panels %}
+<h2>Motion and per-scan series</h2>
+<div class="panel-row">
+  {% for key, img in motion_panels.items() %}
+  <div><img src="data:image/png;base64,{{ img }}" alt="{{ key }}"></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if diag_summary_html %}
+<h2>Confound strategy diagnostics</h2>
+{% for flag in diag_flags %}<div class="flag">{{ flag }}</div>{% endfor %}
+<div class="panel-row">
+  {% for key, img in diag_figures.items() %}
+  <div><img src="data:image/png;base64,{{ img }}" alt="{{ key }}"></div>
+  {% endfor %}
+</div>
+{{ diag_summary_html }}
+{% endif %}
+
+<h2>Per-scan QC table{% if default_strategy %} (strategy: {{ default_strategy }}){% endif %}</h2>
+{{ scan_table_html }}
+
+{% if cards %}
+<h2>Per-scan figure cards</h2>
+<p class="muted">Diagnosis and registration QC figures for the first {{ cards|length }} scans.</p>
+<div class="cards">
+  {% for card in cards %}
+  <div class="card">
+    <h3>{{ card.scan }}</h3>
+    {% if card.temporal %}<img src="{{ card.temporal }}" alt="temporal diagnosis">{% endif %}
+    {% if card.spatial %}<img src="{{ card.spatial }}" alt="spatial diagnosis">{% endif %}
+    {% if card.temporal_features %}<img src="{{ card.temporal_features }}" alt="temporal features">{% endif %}
+    {% if card.EPI2Anat %}<img src="{{ card.EPI2Anat }}" alt="EPI to anatomical registration">{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<footer>
+  Collar reads RABIES outputs; it does not run or modify RABIES. RABIES:
+  Desrosiers-Gr&eacute;goire et&nbsp;al., Nature Communications 2024 (doi:10.1038/s41467-024-50826-8).
+</footer>
+</body>
+</html>

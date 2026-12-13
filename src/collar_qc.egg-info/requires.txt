@@ -1,0 +1,8 @@
+numpy>=1.22
+pandas>=1.4
+matplotlib>=3.5
+jinja2>=3.0
+nibabel>=4.0
+
+[dev]
+pytest>=7.0
